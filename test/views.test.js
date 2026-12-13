@@ -74,3 +74,32 @@ test('shapeNewPool maps JSON:API pool and computes age', () => {
   assert.equal(p.reserveUsd, 12345.6);
   assert.deepEqual(p.flags, []);
 });
+
+// --- bug-hunt regressions 2026-12-13 ---
+import { buildEvidence } from '../lib/verdict.js';
+
+test('new pool with null liquidity is flagged unknown, not clean', () => {
+  const flags = newPoolFlags({ createdAt: new Date().toISOString(), reserveUsd: null, fdvUsd: 100 });
+  assert.ok(flags.includes('liquidity unknown'));
+});
+test('shapeNewPool turns non-numeric reserve into null', () => {
+  const p = shapeNewPool({ attributes: { name: 'X / SOL', reserve_in_usd: 'abc', pool_created_at: new Date().toISOString() },
+    relationships: { base_token: { data: { id: 'solana_ABC' } } } });
+  assert.equal(p.reserveUsd, null);
+  assert.ok(p.flags.includes('liquidity unknown'));
+});
+test('NaN evidence abstains instead of ok/flag', () => {
+  const ev = buildEvidence({
+    fetchedAt: new Date().toISOString(), mintNotFound: false,
+    rpc: { ok: true, program: 'spl-token', mintAuthority: null, freezeAuthority: null, extensions: [], source: 't' },
+    market: { ok: true, priceUsd: 1, fdvUsd: NaN, totalReserveUsd: 100000, volume24hUsd: NaN, coingeckoCoinId: null, source: 't' },
+    pools: [{ name: 'X / SOL', reserveUsd: NaN, buys24h: 1, sells24h: 1, priceChange24hPct: NaN, createdAt: 'not-a-date', source: 't' }],
+    holders: { ok: true, top10SharePct: NaN, source: 't' },
+    authenticity: { claimed: null, status: 'not-claimed', reasons: [] },
+  });
+  const byId = Object.fromEntries(ev.map(e => [e.id, e.status]));
+  assert.equal(byId['liquidity'], 'unknown');
+  assert.equal(byId['pool-age'], 'unknown');
+  assert.equal(byId['holders'], 'unknown');
+  assert.ok(!('vol-liq' in byId) && !('price-change' in byId));
+});

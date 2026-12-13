@@ -6,7 +6,17 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
 const STORE_KEY = 'longtail-receipts-v1';
 const ICONS = { ok: '✅', warn: '⚠️', flag: '⛔', unknown: '❔' };
 
-const loadSaved = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) ?? {}; } catch { return {}; } };
+const loadSaved = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const clean = {};
+    for (const [k, r] of Object.entries(raw)) {
+      if (r && typeof r.mint === 'string' && typeof r.verdict === 'string' && Array.isArray(r.evidence)) clean[k] = r;
+    }
+    return clean;
+  } catch { return {}; }
+};
 const saveReceipt = (r) => {
   const all = loadSaved();
   all[r.mint] = {
@@ -22,7 +32,7 @@ function diffReceipts(prev, next) {
   if (!prev) return null;
   const changes = [];
   if (prev.verdict !== next.verdict) changes.push(`Verdict ${prev.verdict} → ${next.verdict}`);
-  const prevById = Object.fromEntries(prev.evidence.map(e => [e.id, e]));
+  const prevById = Object.fromEntries((prev.evidence ?? []).map(e => [e.id, e]));
   for (const e of next.evidence) {
     const p = prevById[e.id];
     if (!p) { changes.push(`New evidence: ${e.label} — ${e.display}`); continue; }
@@ -316,7 +326,7 @@ function renderWallet(d) {
         ${h.receipt ? stampMini(h.receipt.verdict) : stampMini('UNPROVEN')}
         <span class="feed-body">
           <b>${esc(h.symbol ?? h.receipt?.symbol ?? h.mint.slice(0, 8) + '…')}</b>
-          <span class="meta">${esc(h.amount.toLocaleString('en-US', { maximumFractionDigits: 4 }))} tokens · ${usd(h.valueUsd)}${h.receipt ? ` · coverage ${Math.round(h.receipt.coverage * 100)}%` : ' · no receipt issued'}</span>
+          <span class="meta">${esc(Number(h.amount ?? 0).toLocaleString('en-US', { maximumFractionDigits: 4 }))} tokens · ${usd(h.valueUsd)}${h.receipt ? ` · coverage ${Math.round(h.receipt.coverage * 100)}%` : ' · no receipt issued'}</span>
           <span class="meta mono">${esc(h.mint)}</span>
         </span>
       </button>
@@ -374,7 +384,7 @@ async function loadPatrol() {
     const d = await fetchJson('/api/patrol', 120_000);
     $('#patrol-feed').innerHTML =
       (d.partial ? `<p class="view-note">⚠️ ${esc(d.partial)}</p>` : '') +
-      d.entries.map(e => `
+      (d.entries ?? []).map(e => `
       <div class="feed-item"><button class="feed-main" data-mint="${esc(e.mint)}">
         ${stampMini(e.verdict)}
         <span class="feed-body">
@@ -409,7 +419,7 @@ async function loadNewPools() {
         <span class="age-badge">${p.ageMinutes == null ? 'age ?' : p.ageMinutes < 60 ? p.ageMinutes + 'm' : Math.floor(p.ageMinutes / 60) + 'h ' + (p.ageMinutes % 60) + 'm'}</span>
         <span class="feed-body">
           <b>${esc(p.name ?? p.mint.slice(0, 8) + '…')}</b>
-          ${p.flags.map(f => `<span class="flag-chip">${esc(f)}</span>`).join(' ')}
+          ${(p.flags ?? []).map(f => `<span class="flag-chip">${esc(f)}</span>`).join(' ')}
           <span class="meta">liquidity ${usd(p.reserveUsd)} · FDV ${usd(p.fdvUsd)} · 24h vol ${usd(p.volume24hUsd)}</span>
           <span class="meta mono">${esc(p.mint)}</span>
         </span></button></div>`).join('')

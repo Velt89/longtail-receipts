@@ -42,7 +42,7 @@ createServer(async (req, res) => {
     }
     const path = url.pathname === '/' ? '/index.html' : url.pathname;
     const file = normalize(join(PUBLIC, path));
-    if (!file.startsWith(PUBLIC)) return json(res, 403, { error: 'Forbidden' });
+    if (file !== PUBLIC && !file.startsWith(PUBLIC + '/')) return json(res, 403, { error: 'Forbidden' });
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' });
     res.end(body);
