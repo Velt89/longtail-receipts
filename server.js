@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkMint, trendingSamples, isValidMintAddress } from './lib/evidence.js';
+import { walletAudit, patrolScan, newPools } from './lib/agent.js';
 
 const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
@@ -27,6 +28,17 @@ createServer(async (req, res) => {
     }
     if (url.pathname === '/api/trending') {
       return json(res, 200, await trendingSamples());
+    }
+    if (url.pathname === '/api/wallet') {
+      const owner = (url.searchParams.get('owner') ?? '').trim();
+      if (!isValidMintAddress(owner)) return json(res, 400, { error: 'Paste a valid Solana wallet address (base58 public key, 32 bytes). Read-only — never paste a seed or private key.' });
+      return json(res, 200, await walletAudit(owner));
+    }
+    if (url.pathname === '/api/patrol') {
+      return json(res, 200, await patrolScan());
+    }
+    if (url.pathname === '/api/newpools') {
+      return json(res, 200, await newPools());
     }
     const path = url.pathname === '/' ? '/index.html' : url.pathname;
     const file = normalize(join(PUBLIC, path));

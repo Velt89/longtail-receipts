@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LongTail Receipts — proof-or-abstain token due diligence</title>
-<meta name="description" content="Paste a Solana mint. Get a typed verdict — CLEAR, CAUTION, FLAGGED or UNPROVEN — with every figure sourced. When evidence is missing, the agent abstains instead of guessing.">
+<meta name="description" content="Paste a Solana mint or wallet. Get typed verdicts — CLEAR, CAUTION, FLAGGED or UNPROVEN — with every figure sourced. When evidence is missing, the agent abstains instead of guessing.">
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%BE%3C/text%3E%3C/svg%3E">
 </head>
@@ -23,48 +23,104 @@
   </div>
 </header>
 
+<nav class="viewnav" aria-label="Views">
+  <button data-view="check" class="active">🧾 Check</button>
+  <button data-view="wallet">👛 Wallet Audit</button>
+  <button data-view="patrol">🛰️ Agent Patrol</button>
+  <button data-view="newpools">🌱 New Pool Guard</button>
+  <button data-view="saved">🗂️ Saved</button>
+</nav>
+
 <main>
-  <section class="hero">
-    <h2>Every verdict ships with its receipt.<br><span class="dim">Missing evidence? The agent abstains — it never guesses.</span></h2>
-    <form id="check-form" autocomplete="off">
-      <input id="mint-input" type="text" spellcheck="false"
-             placeholder="Paste a Solana mint address… e.g. EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
-             aria-label="Solana mint address">
-      <button id="check-btn" type="submit">Run check</button>
-    </form>
-    <div class="cases" role="group" aria-label="Demo cases">
-      <span class="cases-label">Live demo cases:</span>
-      <button class="case" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">$WIF · CLEAR case</button>
-      <button class="case" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP · concentration caution</button>
-      <button class="case" data-mint="XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB">TSLAx · authentic xStock</button>
-      <button class="case" data-mint="HZ2fyTPPZYvxz4GaTrdc533DTWEkGaQaBirJg1Z6x9za">SPYx lookalike · impersonation check</button>
-      <button class="case" id="case-fresh">Fresh trending pool · live sample</button>
-      <button class="case" id="case-thin">Thin-liquidity trending · live sample</button>
+  <!-- CHECK -->
+  <section id="view-check" class="view">
+    <div class="hero">
+      <h2>Every verdict ships with its receipt.<br><span class="dim">Missing evidence? The agent abstains — it never guesses.</span></h2>
+      <form id="check-form" autocomplete="off">
+        <input id="mint-input" type="text" spellcheck="false"
+               placeholder="Paste a Solana mint address… e.g. EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+               aria-label="Solana mint address">
+        <button id="check-btn" type="submit">Run check</button>
+      </form>
+      <div class="cases" role="group" aria-label="Demo cases">
+        <span class="cases-label">Live demo cases:</span>
+        <button class="case" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">$WIF · CLEAR case</button>
+        <button class="case" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP · concentration caution</button>
+        <button class="case" data-mint="XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB">TSLAx · authentic xStock</button>
+        <button class="case" data-mint="HZ2fyTPPZYvxz4GaTrdc533DTWEkGaQaBirJg1Z6x9za">SPYx lookalike · impersonation check</button>
+        <button class="case" id="case-fresh">Fresh trending pool · live sample</button>
+        <button class="case" id="case-thin">Thin-liquidity trending · live sample</button>
+      </div>
+      <p id="status-line" class="status-line" aria-live="polite"></p>
+      <button id="retry-btn" class="retry-btn" hidden>↻ Retry last check</button>
     </div>
-    <p id="status-line" class="status-line" aria-live="polite"></p>
-    <button id="retry-btn" class="retry-btn" hidden>↻ Retry last check</button>
+    <section id="result" class="result" hidden></section>
+    <div class="how">
+      <div class="how-card">
+        <h3>How the agent decides</h3>
+        <p>Deterministic rules over live evidence — mint/freeze authorities and Token-2022 controls from Solana RPC; liquidity, pool age, flow and valuation ratios from CoinGecko onchain data. No LLM invents a number: the memo is assembled only from sourced evidence items.</p>
+      </div>
+      <div class="how-card">
+        <h3>Four verdicts, one abstention</h3>
+        <p><b class="v-clear">CLEAR</b> all critical evidence verified · <b class="v-caution">CAUTION</b> warnings or unverified criticals · <b class="v-flagged">FLAGGED</b> flag-level findings · <b class="v-unproven">UNPROVEN</b> the agent abstains rather than guessing.</p>
+      </div>
+      <div class="how-card">
+        <h3>Receipts expire</h3>
+        <p>Every receipt is timestamped and expires in 6 hours. Saved receipts live in your browser; re-checking diffs liquidity, authorities, concentration and flow against the previous receipt — “what changed” is the product.</p>
+      </div>
+    </div>
   </section>
 
-  <section id="result" class="result" hidden></section>
-
-  <section class="how">
-    <div class="how-card">
-      <h3>How the agent decides</h3>
-      <p>Deterministic rules over live evidence — mint/freeze authorities and Token-2022 controls from Solana RPC; liquidity, pool age, flow and valuation ratios from CoinGecko onchain data. No LLM invents a number: the memo is assembled only from sourced evidence items.</p>
+  <!-- WALLET AUDIT -->
+  <section id="view-wallet" class="view" hidden>
+    <div class="hero">
+      <h2>Audit a whole wallet.<br><span class="dim">Read-only. No keys, no signatures — just receipts per holding.</span></h2>
+      <form id="wallet-form" autocomplete="off">
+        <input id="wallet-input" type="text" spellcheck="false"
+               placeholder="Paste a Solana wallet address…"
+               aria-label="Solana wallet address">
+        <button id="wallet-btn" type="submit">Audit wallet</button>
+      </form>
+      <div class="cases">
+        <button class="case" id="wallet-demo">Demo wallet · 43iHxy…naSu</button>
+      </div>
+      <p class="view-note">Holdings are valued with CoinGecko onchain prices (top 150 priced); the top 10 by USD value get a full verdict receipt. Caps are stated on the result — unchecked value is never hidden.</p>
+      <p id="wallet-status" class="status-line" aria-live="polite"></p>
     </div>
-    <div class="how-card">
-      <h3>Four verdicts, one abstention</h3>
-      <p><b class="v-clear">CLEAR</b> all critical evidence verified · <b class="v-caution">CAUTION</b> warnings or unverified criticals · <b class="v-flagged">FLAGGED</b> flag-level findings · <b class="v-unproven">UNPROVEN</b> the agent abstains rather than guessing.</p>
-    </div>
-    <div class="how-card">
-      <h3>Receipts expire</h3>
-      <p>Every receipt is timestamped and expires in 6 hours. Saved receipts live in your browser; re-checking diffs liquidity, authorities, concentration and flow against the previous receipt — “what changed” is the product.</p>
-    </div>
+    <section id="wallet-result" class="result wide" hidden></section>
   </section>
 
-  <section id="saved" class="saved" hidden>
-    <h3>Your saved receipts</h3>
-    <div id="saved-list"></div>
+  <!-- PATROL -->
+  <section id="view-patrol" class="view" hidden>
+    <div class="hero">
+      <h2>Agent Patrol.<br><span class="dim">The agent scans trending pools on its own and files verdicts.</span></h2>
+      <p id="patrol-status" class="status-line" aria-live="polite"></p>
+      <button id="patrol-refresh" class="retry-btn">↻ Patrol now</button>
+    </div>
+    <section id="patrol-feed" class="feed"></section>
+    <p class="attribution">Data provided by CoinGecko / GeckoTerminal · Solana RPC</p>
+  </section>
+
+  <!-- NEW POOLS -->
+  <section id="view-newpools" class="view" hidden>
+    <div class="hero">
+      <h2>New Pool Guard.<br><span class="dim">Pools under 24h old, quick flags first. Tap for the full receipt.</span></h2>
+      <p id="newpools-status" class="status-line" aria-live="polite"></p>
+      <button id="newpools-refresh" class="retry-btn">↻ Refresh</button>
+    </div>
+    <section id="newpools-list" class="feed"></section>
+    <p class="attribution">Data provided by CoinGecko / GeckoTerminal · Solana RPC</p>
+  </section>
+
+  <!-- SAVED -->
+  <section id="view-saved" class="view" hidden>
+    <div class="hero">
+      <h2>Saved receipts.<br><span class="dim">Timestamped, expiring, diffable.</span></h2>
+    </div>
+    <section id="saved" class="saved">
+      <div id="saved-list"></div>
+      <p id="saved-empty" class="view-note" hidden>No saved receipts yet. Run a check in the Check view — every issued receipt is saved here automatically with a 6-hour expiry, ready to re-check and diff.</p>
+    </section>
   </section>
 </main>
 

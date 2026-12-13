@@ -35,7 +35,7 @@ function diffReceipts(prev, next) {
   return { since: prev.fetchedAt, changes };
 }
 
-function renderReceipt(r, diff, { scroll = true } = {}) {
+function receiptHtml(r, diff) {
   const minsLeft = Math.max(0, Math.round((Date.parse(r.expiresAt) - Date.now()) / 60000));
   const rows = r.evidence.map(e => `
     <div class="ev-row">
@@ -53,7 +53,7 @@ function renderReceipt(r, diff, { scroll = true } = {}) {
     ${diff.changes.length ? `<ul>${diff.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`
       : '<p>No material change in verdict or evidence since the saved receipt.</p>'}</div>` : '';
 
-  $('#result').innerHTML = `
+  return `
   <article class="receipt" aria-label="Verdict receipt">
     <div class="r-head">
       <div class="shop">LONGTAIL RECEIPTS</div>
@@ -81,7 +81,11 @@ function renderReceipt(r, diff, { scroll = true } = {}) {
     </div>
     <div class="r-foot"><span>${esc(r.attribution)}</span><span>mode: ${esc(r.dataMode)}</span></div>
     <div class="barcode" aria-hidden="true"></div>
-  </article>
+  </article>`;
+}
+
+function renderReceipt(r, diff, { scroll = true } = {}) {
+  $('#result').innerHTML = receiptHtml(r, diff) + `
   <div class="r-actions">
     <button id="recheck-btn">↻ Re-check &amp; diff</button>
     <button id="copy-btn">Copy memo</button>
@@ -102,7 +106,7 @@ function renderReceipt(r, diff, { scroll = true } = {}) {
 
 function renderSaved() {
   const all = Object.values(loadSaved()).sort((a, b) => Date.parse(b.fetchedAt) - Date.parse(a.fetchedAt));
-  $('#saved').hidden = !all.length;
+  $('#saved-empty').hidden = !!all.length;
   $('#saved-list').innerHTML = all.map(r => {
     const expired = Date.parse(r.expiresAt) < Date.now();
     return `<div class="saved-item">
@@ -171,6 +175,7 @@ async function fetchJson(url, timeoutMs = 60_000) {
 
 async function runCheck(mint, { diffAgainstSaved = false, scroll = true } = {}) {
   if (busy) return;
+  showView('check');
   const line = $('#status-line');
   if (!isValidMintAddress(mint)) {
     line.className = 'status-line err';
@@ -251,7 +256,185 @@ $('#retry-btn').onclick = () => {
 $('#case-fresh').onclick = () => trendingCase('fresh');
 $('#case-thin').onclick = () => trendingCase('thin');
 
+// ---- multi-view shell ----
+const VIEWS = ['check', 'wallet', 'patrol', 'newpools', 'saved'];
+let currentView = 'check';
+const loadedViews = new Set();
+function showView(name) {
+  if (!VIEWS.includes(name)) name = 'check';
+  currentView = name;
+  VIEWS.forEach(v => { document.querySelector('#view-' + v).hidden = v !== name; });
+  document.querySelectorAll('.viewnav button').forEach(b =>
+    b.classList.toggle('active', b.dataset.view === name));
+  const url = new URL(location.href);
+  if (name === 'check') url.searchParams.delete('view'); else url.searchParams.set('view', name);
+  history.replaceState(null, '', url);
+  if (name === 'patrol' && !loadedViews.has('patrol')) { loadedViews.add('patrol'); loadPatrol(); }
+  if (name === 'newpools' && !loadedViews.has('newpools')) { loadedViews.add('newpools'); loadNewPools(); }
+  if (name === 'saved') renderSaved();
+}
+document.querySelectorAll('.viewnav button').forEach(b =>
+  b.onclick = () => showView(b.dataset.view));
+
+const usd = (v) => v == null ? '—' : '$' + v.toLocaleString('en-US', { maximumFractionDigits: v < 1 ? 4 : 2 });
+const stampMini = (v) => `<span class="stamp-mini v-${v}">${v}</span>`;
+
+// ---- Wallet Audit ----
+async function runWallet(owner) {
+  const line = $('#wallet-status');
+  if (!isValidMintAddress(owner)) {
+    line.className = 'status-line err';
+    line.textContent = 'That is not a valid Solana wallet address (base58 public key, 32 bytes). Read-only — never paste a seed or private key.';
+    return;
+  }
+  const btn = $('#wallet-btn');
+  btn.disabled = true; btn.textContent = 'Auditing…';
+  line.className = 'status-line';
+  const t0 = Date.now();
+  const tick = () => {
+    line.innerHTML = `<span class="spinner" aria-hidden="true"></span> Reading token accounts, valuing holdings, issuing receipts sequentially (${Math.floor((Date.now() - t0) / 1000)}s)…`;
+  };
+  tick(); const timer = setInterval(tick, 500);
+  try {
+    const d = await fetchJson(`/api/wallet?owner=${encodeURIComponent(owner)}`, 120_000);
+    renderWallet(d);
+    line.textContent = `Audit issued ${new Date(d.fetchedAt).toUTCString()} — ${d.summary.checkedCount} of ${d.totalHoldings} holdings receipted.`;
+  } catch (e) {
+    line.className = 'status-line err';
+    line.textContent = e.message;
+  } finally {
+    clearInterval(timer);
+    btn.disabled = false; btn.textContent = 'Audit wallet';
+  }
+}
+
+function renderWallet(d) {
+  const s = d.summary;
+  const holdingRow = (h) => `
+    <div class="feed-item">
+      <button class="feed-main" data-mint="${esc(h.mint)}">
+        ${h.receipt ? stampMini(h.receipt.verdict) : stampMini('UNPROVEN')}
+        <span class="feed-body">
+          <b>${esc(h.symbol ?? h.receipt?.symbol ?? h.mint.slice(0, 8) + '…')}</b>
+          <span class="meta">${esc(h.amount.toLocaleString('en-US', { maximumFractionDigits: 4 }))} tokens · ${usd(h.valueUsd)}${h.receipt ? ` · coverage ${Math.round(h.receipt.coverage * 100)}%` : ' · no receipt issued'}</span>
+          <span class="meta mono">${esc(h.mint)}</span>
+        </span>
+      </button>
+      ${h.receipt ? `<details class="holding-receipt"><summary>Full receipt</summary>${receiptHtml(h.receipt, null)}</details>` : ''}
+    </div>`;
+  const listOr = (xs, empty) => xs.length ? xs.map(holdingRow).join('') : `<p class="view-note">${empty}</p>`;
+  $('#wallet-result').innerHTML = `
+    <article class="receipt" aria-label="Wallet audit summary">
+      <div class="r-head"><div class="shop">WALLET AUDIT</div>
+      <div class="sub">${esc(d.owner)}</div></div>
+      <div class="audit-grid">
+        <div><b>${d.totalHoldings}</b><span>holdings</span></div>
+        <div><b>${usd(s.totalPricedValueUsd)}</b><span>priced value</span></div>
+        <div><b>${usd(s.checkedValueUsd)}</b><span>receipted value</span></div>
+        <div><b>${usd(s.uncheckedValueUsd)}</b><span>unchecked value</span></div>
+      </div>
+      <p class="r-reason">
+        <span class="v-CLEAR"><b>${s.counts.CLEAR} CLEAR</b></span> ·
+        <span class="v-CAUTION"><b>${s.counts.CAUTION} CAUTION</b></span> ·
+        <span class="v-FLAGGED"><b>${s.counts.FLAGGED} FLAGGED</b></span> ·
+        <span class="v-UNPROVEN"><b>${s.counts.UNPROVEN} UNPROVEN</b></span>
+      </p>
+      <p class="ev-src">Caps, stated honestly: top ${d.priceCap} holdings priced, top ${d.verdictCap} by USD value receipted.
+      ${s.unpricedCount} holding(s) had no CoinGecko price — listed below, never valued by guess.
+      Source: ${esc(d.source ?? 'Solana RPC')} · ${esc(new Date(d.fetchedAt).toUTCString())}</p>
+      <div class="r-foot"><span>${esc(d.attribution)}</span></div>
+      <div class="barcode" aria-hidden="true"></div>
+    </article>
+    ${d.totalHoldings === 0 ? '<p class="view-note">This wallet holds no SPL or Token-2022 tokens right now — honest empty audit, nothing to receipt.</p>' : ''}
+    <h3 class="feed-h">Receipted holdings (top ${d.verdictCap} by value)</h3>
+    ${listOr(d.checked, 'No priced holdings to receipt.')}
+    ${d.unchecked.length ? `<h3 class="feed-h">Priced but beyond the receipt cap</h3>${listOr(d.unchecked, '')}` : ''}
+    ${d.unpriced.length ? `<h3 class="feed-h">Unpriced holdings (no CoinGecko price — abstained)</h3>${listOr(d.unpriced, '')}` : ''}`;
+  $('#wallet-result').hidden = false;
+  document.querySelectorAll('#wallet-result [data-mint]').forEach(b =>
+    b.onclick = () => { $('#mint-input').value = b.dataset.mint; runCheck(b.dataset.mint); });
+}
+$('#wallet-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const owner = $('#wallet-input').value.trim();
+  if (owner) runWallet(owner);
+});
+$('#wallet-demo').onclick = () => {
+  $('#wallet-input').value = '43iHxyXNFXGHwQvGTGVPsaTwjZ6PVyobbwsoAG2hnaSu';
+  runWallet('43iHxyXNFXGHwQvGTGVPsaTwjZ6PVyobbwsoAG2hnaSu');
+};
+
+// ---- Agent Patrol ----
+let patrolTimer = null;
+async function loadPatrol() {
+  const line = $('#patrol-status');
+  line.className = 'status-line';
+  line.innerHTML = '<span class="spinner" aria-hidden="true"></span> Patrolling trending pools — sequential verdicts, no bursts…';
+  try {
+    const d = await fetchJson('/api/patrol', 120_000);
+    $('#patrol-feed').innerHTML =
+      (d.partial ? `<p class="view-note">⚠️ ${esc(d.partial)}</p>` : '') +
+      d.entries.map(e => `
+      <div class="feed-item"><button class="feed-main" data-mint="${esc(e.mint)}">
+        ${stampMini(e.verdict)}
+        <span class="feed-body">
+          <b>${esc(e.symbol ?? e.mint.slice(0, 8) + '…')}</b>${e.authenticity === 'impersonation' ? ' <span class="v-FLAGGED"><b>IMPERSONATION</b></span>' : ''}
+          <span class="meta">${esc(e.headline)}</span>
+          <span class="meta">coverage ${Math.round(e.coverage * 100)}% · ${usd(e.priceUsd)} · patrolled ${esc(new Date(e.at).toUTCString())}</span>
+        </span></button></div>`).join('');
+    document.querySelectorAll('#patrol-feed [data-mint]').forEach(b =>
+      b.onclick = () => { $('#mint-input').value = b.dataset.mint; runCheck(b.dataset.mint); });
+    const tick = () => {
+      const secs = Math.max(0, Math.round((Date.parse(d.nextPatrolAt) - Date.now()) / 1000));
+      line.textContent = `Last patrol ${new Date(d.patrolledAt).toUTCString()} · ${d.entries.length} verdicts filed · next patrol in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      if (secs <= 0 && currentView === 'patrol') { clearInterval(patrolTimer); loadPatrol(); }
+    };
+    clearInterval(patrolTimer); tick(); patrolTimer = setInterval(tick, 1000);
+  } catch (e) {
+    line.className = 'status-line err';
+    line.textContent = e.message;
+  }
+}
+$('#patrol-refresh').onclick = () => loadPatrol();
+
+// ---- New Pool Guard ----
+async function loadNewPools() {
+  const line = $('#newpools-status');
+  line.className = 'status-line';
+  line.innerHTML = '<span class="spinner" aria-hidden="true"></span> Pulling newest Solana pools from CoinGecko onchain data…';
+  try {
+    const d = await fetchJson('/api/newpools', 60_000);
+    $('#newpools-list').innerHTML = d.pools.length ? d.pools.map(p => `
+      <div class="feed-item"><button class="feed-main" data-mint="${esc(p.mint)}">
+        <span class="age-badge">${p.ageMinutes == null ? 'age ?' : p.ageMinutes < 60 ? p.ageMinutes + 'm' : Math.floor(p.ageMinutes / 60) + 'h ' + (p.ageMinutes % 60) + 'm'}</span>
+        <span class="feed-body">
+          <b>${esc(p.name ?? p.mint.slice(0, 8) + '…')}</b>
+          ${p.flags.map(f => `<span class="flag-chip">${esc(f)}</span>`).join(' ')}
+          <span class="meta">liquidity ${usd(p.reserveUsd)} · FDV ${usd(p.fdvUsd)} · 24h vol ${usd(p.volume24hUsd)}</span>
+          <span class="meta mono">${esc(p.mint)}</span>
+        </span></button></div>`).join('')
+      : '<p class="view-note">No pools under 24h old in the latest page right now.</p>';
+    document.querySelectorAll('#newpools-list [data-mint]').forEach(b =>
+      b.onclick = () => { $('#mint-input').value = b.dataset.mint; runCheck(b.dataset.mint); });
+    line.textContent = `${d.pools.length} pools under 24h · pulled ${new Date(d.fetchedAt).toUTCString()} · source: ${d.source}`;
+  } catch (e) {
+    line.className = 'status-line err';
+    line.textContent = e.message;
+  }
+}
+$('#newpools-refresh').onclick = () => loadNewPools();
+
 renderSaved();
-// Instant demo for judges: run the blue-chip case on load (or a ?mint= deep link).
-const deepMint = new URLSearchParams(location.search).get('mint');
-runCheck(deepMint || 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', { scroll: false });
+// Deep links: ?mint= lands on Check; ?view= opens that view.
+const params = new URLSearchParams(location.search);
+const deepMint = params.get('mint');
+const deepView = params.get('view');
+if (deepMint) {
+  showView('check');
+  runCheck(deepMint, { scroll: false });
+} else if (deepView && VIEWS.includes(deepView) && deepView !== 'check') {
+  showView(deepView);
+} else {
+  showView('check');
+  runCheck('EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', { scroll: false });
+}

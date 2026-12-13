@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","cleanUrls":true,"functions":{"api/check.js":{"maxDuration":30},"api/trending.js":{"maxDuration":30}}}
+{"$schema":"https://openapi.vercel.sh/vercel.json","cleanUrls":true,"functions":{"api/check.js":{"maxDuration":30},"api/trending.js":{"maxDuration":30},"api/wallet.js":{"maxDuration":60},"api/patrol.js":{"maxDuration":60},"api/newpools.js":{"maxDuration":30}}}
