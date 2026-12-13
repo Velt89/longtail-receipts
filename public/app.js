@@ -254,4 +254,4 @@ $('#case-thin').onclick = () => trendingCase('thin');
 renderSaved();
 // Instant demo for judges: run the blue-chip case on load (or a ?mint= deep link).
 const deepMint = new URLSearchParams(location.search).get('mint');
-runCheck(deepMint || 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', { scroll: false });
+runCheck(deepMint || 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', { scroll: false });

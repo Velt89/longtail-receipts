@@ -50,8 +50,12 @@ Solana mainnet RPC is the authority-evidence core:
 - `getAccountInfo` (jsonParsed) — mint/freeze authority, supply, decimals,
   SPL vs Token-2022 program, Token-2022 extensions (permanent delegate,
   transfer hook, pausable state, default-frozen accounts, token metadata).
-- `getTokenLargestAccounts` — top-10 holder concentration; when free RPCs
-  rate-limit it, that evidence item abstains on the receipt.
+- `getTokenLargestAccounts` — top-10 holder concentration, live on the
+  deployment via a Helius RPC endpoint (`SOLANA_RPC_URL` env), so evidence
+  coverage reaches 100% (e.g. $WIF CLEAR; JUP CAUTION at ~65% top-10
+  concentration — the agent does not rubber-stamp famous tokens). Without
+  your own endpoint, free RPCs rate-limit this call and the item abstains
+  on the receipt instead of assuming safety.
 Tokenized-stock authenticity is judged from on-chain facts against Backed
 xStocks issuer mints verified firsthand on mainnet (TSLAx/AAPLx/NVDAx/SPYx)
 plus issuer-authority matching; lookalikes (copied metadata, wrong decimals,
@@ -67,8 +71,8 @@ no-market mint, impersonation without market data, default-frozen
 Token-2022). Screenshots in the repo were captured live against mainnet.
 
 ## Links
-- Live demo: <https://longtail-receipts.vercel.app — replace with deployed URL>
-- GitHub repo: <https://github.com/Velt89/longtail-receipts — replace if renamed>
+- Live demo: https://longtail-receipts-puce.vercel.app
+- GitHub repo: https://github.com/Velt89/longtail-receipts
 - Demo video (≤3 min): <YouTube/Loom/X URL — anyone with the link>
 - Superteam Earn profile: https://superteam.fun/earn/t/velt
 - X: https://x.com/AdityaGraha6
@@ -82,11 +86,11 @@ Token-2022). Screenshots in the repo were captured live against mainnet.
 > It even caught a live SPYx lookalike copying the issuer's metadata.
 >
 > Built for the @coingecko_api × @superteam Long Tail hackathon (AI Agents)
-> Live: <deployed URL>
+> Live: https://longtail-receipts-puce.vercel.app
 > #longtail #coingecko #solana
 
 Alt shorter version:
 > Every verdict ships with its receipt 🧾 LongTail Receipts — proof-or-abstain
 > due diligence for Solana tokens, powered by @coingecko_api onchain data.
 > Paste a mint, get a sourced verdict. Built for @superteam Long Tail.
-> <deployed URL> #longtail #coingecko #solana
+> https://longtail-receipts-puce.vercel.app #longtail #coingecko #solana

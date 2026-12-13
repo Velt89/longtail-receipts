@@ -13,7 +13,7 @@ node server.js          # Node ≥ 18, nothing to install
 # → http://localhost:4173
 ```
 
-The blue-chip demo case (JUP) runs automatically on load. Other live cases: TSLAx (authentic xStock), a live SPYx lookalike (impersonation check — verified firsthand 2026-12-13: copied issuer metadata URI, wrong decimals, non-issuer authorities), a fresh trending pool, and a thin-liquidity trending pool — the last two are picked live from CoinGecko trending data by a documented rule, never hand-picked numbers.
+The $WIF demo case (CLEAR at 100% evidence coverage when holder data is live) runs automatically on load. Other live cases: JUP (CAUTION — top-10 holder concentration above the 50% warn threshold; the agent does not rubber-stamp famous tokens), TSLAx (authentic xStock), a live SPYx lookalike (impersonation check — verified firsthand 2026-12-13: copied issuer metadata URI, wrong decimals, non-issuer authorities), a fresh trending pool, and a thin-liquidity trending pool — the last two are picked live from CoinGecko trending data by a documented rule, never hand-picked numbers.
 
 Tests (pure verdict engine + authenticity logic):
 
@@ -48,7 +48,7 @@ Default mode calls these on the **GeckoTerminal public API** (`api.geckoterminal
 Solana mainnet RPC is the authority-evidence core (rotation: your `SOLANA_RPC_URL` → `api.mainnet-beta.solana.com` → `solana-rpc.publicnode.com`):
 
 - `getAccountInfo` (jsonParsed) — mint/freeze authority, supply, decimals, SPL vs Token-2022 program, and Token-2022 extensions (permanent delegate, transfer hook, pausable state, token metadata URI).
-- `getTokenLargestAccounts` — top-10 holder concentration. Free public RPCs frequently rate-limit this call; when they do, the evidence item **abstains** and says so on the receipt rather than assuming safety.
+- `getTokenLargestAccounts` — top-10 holder concentration. On the live deployment this is served by a Helius RPC endpoint (`SOLANA_RPC_URL` env), so holder evidence is live and coverage reaches 100%. Free public RPCs frequently rate-limit this call; without your own endpoint the evidence item **abstains** and says so on the receipt rather than assuming safety.
 
 Read-only throughout: no wallet, no signing, no trading. The agent researches, monitors and reports.
 
@@ -86,9 +86,9 @@ Evidence items are `ok / warn / flag / unknown(abstained)`; **critical** items g
 
 All captured live on 2026-12-13 against mainnet data (see `screenshots/README.md` for capture notes; figures move, verdicts are computed at capture time).
 
-| JUP blue-chip — CLEAR | TSLAx authentic xStock — CAUTION |
+| $WIF — CLEAR, 100% coverage | TSLAx authentic xStock — CAUTION |
 |---|---|
-| ![JUP CLEAR receipt](screenshots/01-jup-clear.png) | ![TSLAx authenticity receipt](screenshots/02-tslax-authentic.png) |
+| ![$WIF CLEAR receipt](screenshots/01-wif-clear.png) | ![TSLAx authenticity receipt](screenshots/02-tslax-authentic.png) |
 
 | Thin-liquidity trending sample — FLAGGED | SPYx lookalike — FLAGGED (impersonation) |
 |---|---|
@@ -96,7 +96,7 @@ All captured live on 2026-12-13 against mainnet data (see `screenshots/README.md
 
 | Re-check diff — what changed | Phone (390px) receipt |
 |---|---|
-| ![Re-check diff panel](screenshots/04-recheck-diff.png) | ![Phone-width JUP receipt](screenshots/05-phone.png) |
+| ![Re-check diff panel](screenshots/04-recheck-diff.png) | ![Phone-width receipt](screenshots/05-phone.png) |
 
 ## Project layout
 
@@ -115,6 +115,6 @@ demo-script.md       2.5–3 minute demo video script
 
 ## Honest limitations
 
-- Holder concentration often abstains on free RPCs (rate-limited `getTokenLargestAccounts`); set `SOLANA_RPC_URL` to unlock it.
+- Holder concentration abstains on free public RPCs (rate-limited `getTokenLargestAccounts`); the live deployment sets `SOLANA_RPC_URL` (Helius) so it is live there — set your own endpoint to unlock it locally.
 - The xStock allowlist is intentionally small (4 mints verified firsthand) plus issuer-authority matching; other issuers abstain.
 - Liquidity/age thresholds are heuristics for triage, not a safety guarantee. A receipt, not a recommendation. Not financial advice.
