@@ -18,7 +18,7 @@ The $WIF demo case (CLEAR at 100% evidence coverage when holder data is live) ru
 Tests (pure verdict engine + authenticity logic):
 
 ```bash
-npm test                # 25 tests, node:test, zero deps
+npm test                # 31 tests, node:test, zero deps
 ```
 
 Deploy: the repo is Vercel-ready as-is (`public/` static + `api/` serverless functions, no build step). Import the repo in Vercel and deploy; optionally set the env vars below.
@@ -39,7 +39,9 @@ CoinGecko onchain data is the market-evidence core of every verdict:
 
 - `GET /networks/solana/tokens/{mint}` — price, FDV, market cap, total reserve, 24h volume, CoinGecko listing id.
 - `GET /networks/solana/tokens/{mint}/pools` — top-pool liquidity, pool creation time, 24h buys/sells, price change.
-- `GET /networks/solana/trending_pools` — live demo-case selection (freshest pool; thinnest reserve among >$100k-volume pools).
+- `GET /networks/solana/trending_pools` — live demo-case selection (freshest pool; thinnest reserve among >$100k-volume pools) and the Agent Patrol scan.
+- `GET /networks/solana/tokens/multi/{mints}` — Wallet Audit valuation (30 mints per call).
+- `GET /networks/solana/new_pools` — New Pool Guard feed.
 
 Default mode calls these on the **GeckoTerminal public API** (`api.geckoterminal.com/api/v2`) — CoinGecko's onchain API surface, keyless. With `COINGECKO_API_KEY` set, the identical JSON:API endpoints are called on **CoinGecko Pro** instead. Calls are sequential and cached (60–120s); upstream failures are cached briefly so rate-limited endpoints are never hammered. Attribution ("Data provided by CoinGecko / GeckoTerminal") is shown on every receipt and in the footer.
 
@@ -48,9 +50,20 @@ Default mode calls these on the **GeckoTerminal public API** (`api.geckoterminal
 Solana mainnet RPC is the authority-evidence core (rotation: your `SOLANA_RPC_URL` → `api.mainnet-beta.solana.com` → `solana-rpc.publicnode.com`):
 
 - `getAccountInfo` (jsonParsed) — mint/freeze authority, supply, decimals, SPL vs Token-2022 program, and Token-2022 extensions (permanent delegate, transfer hook, pausable state, token metadata URI).
+- `getTokenAccountsByOwner` — Wallet Audit holdings (both token programs).
 - `getTokenLargestAccounts` — top-10 holder concentration. On the live deployment this is served by a Helius RPC endpoint (`SOLANA_RPC_URL` env), so holder evidence is live and coverage reaches 100%. Free public RPCs frequently rate-limit this call; without your own endpoint the evidence item **abstains** and says so on the receipt rather than assuming safety.
 
 Read-only throughout: no wallet, no signing, no trading. The agent researches, monitors and reports.
+
+## Five views, one agent
+
+- **Check** — paste a mint, get the full receipt (below).
+- **Wallet Audit** — paste any Solana wallet (read-only, no keys/signatures): holdings from `getTokenAccountsByOwner` (SPL + Token-2022), valued with CoinGecko onchain multi-token prices (top 150 priced), top 10 by USD value get full verdict receipts. Caps and unchecked/unpriced value are stated on the result — never hidden.
+- **Agent Patrol** — the agent scans CoinGecko trending pools on its own (top 8 distinct base tokens, 5-minute cache) and files verdicts to a feed with headline evidence; tap any entry for its full receipt. Partial scans say so.
+- **New Pool Guard** — newest Solana pools (<24h) from CoinGecko `new_pools`, quick flags first (pool <1h old, liquidity <$10k, FDV/liquidity >100×); tap for the full verdict.
+- **Saved** — expiring receipts with re-check diffs.
+
+Deep links: `?mint=` opens Check with that mint; `?view=wallet|patrol|newpools|saved` opens a view.
 
 ## The three modules
 
@@ -98,13 +111,26 @@ All captured live on 2026-12-13 against mainnet data (see `screenshots/README.md
 |---|---|
 | ![Re-check diff panel](screenshots/04-recheck-diff.png) | ![Phone-width receipt](screenshots/05-phone.png) |
 
+| Wallet Audit — receipts per holding | Agent Patrol — verdict feed |
+|---|---|
+| ![Wallet Audit](screenshots/07-wallet-audit.png) | ![Agent Patrol feed](screenshots/08-patrol.png) |
+
+| New Pool Guard — quick flags | Phone multi-view (bottom nav) |
+|---|---|
+| ![New Pool Guard](screenshots/09-new-pools.png) | ![Phone patrol view](screenshots/10-phone-views.png) |
+
 ## Project layout
 
 ```
 server.js            zero-dep local server (static + API)
 api/check.js         Vercel serverless: GET /api/check?mint=
 api/trending.js      Vercel serverless: GET /api/trending
+api/wallet.js        Vercel serverless: GET /api/wallet?owner=
+api/patrol.js        Vercel serverless: GET /api/patrol
+api/newpools.js      Vercel serverless: GET /api/newpools
 lib/evidence.js      CoinGecko onchain + Solana RPC evidence assembly (cached, sequential)
+lib/agent.js         Wallet Audit / Patrol / New Pool Guard orchestration
+lib/views.js         pure shaping logic for the agent surfaces (unit-tested)
 lib/verdict.js       pure deterministic verdict engine + memo (unit-tested)
 lib/xstocks.js       tokenized-stock authenticity (verified allowlist + authority matching)
 public/              receipt-style UI (vanilla JS, phone-responsive)
@@ -117,4 +143,5 @@ demo-script.md       2.5–3 minute demo video script
 
 - Holder concentration abstains on free public RPCs (rate-limited `getTokenLargestAccounts`); the live deployment sets `SOLANA_RPC_URL` (Helius) so it is live there — set your own endpoint to unlock it locally.
 - The xStock allowlist is intentionally small (4 mints verified firsthand) plus issuer-authority matching; other issuers abstain.
+- Wallet Audit prices the top 150 holdings by raw balance (multi-token batches) and receipts the top 10 by USD value; for wallets with thousands of dust accounts, priced value can miss majors beyond the cap — the result states holdings/priced/receipted counts and unchecked value so the gap is visible, never hidden.
 - Liquidity/age thresholds are heuristics for triage, not a safety guarantee. A receipt, not a recommendation. Not financial advice.

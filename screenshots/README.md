@@ -31,3 +31,14 @@ submission if the UI changes.
 
 Rules: real live data only; if a demo token's verdict changes, the receipt
 says what the evidence says — re-capture rather than editing numbers.
+7. `07-wallet-audit.png` — Wallet Audit of a busy public wallet
+   (5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9, 4,245 holdings at
+   capture), rendered locally from the live deployment's `/api/wallet`
+   response: summary receipt with stated caps, unchecked/unpriced value
+   disclosed, receipted holdings with expandable full receipts.
+8. `08-patrol.png` — Agent Patrol feed from the live `/api/patrol`
+   response (8 verdicts filed, headline evidence, next-patrol countdown).
+9. `09-new-pools.png` — New Pool Guard from the live `/api/newpools`
+   response (pools <24h, age badges, quick flags).
+10. `10-phone-views.png` — phone 390×844 patrol view with bottom nav;
+    scrollWidth = 390 verified, no horizontal overflow.

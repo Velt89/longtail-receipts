@@ -55,26 +55,36 @@ re-checks expiring verdicts by itself. Verifiability is the product.
 - Fallback if the lookalike's market data has vanished: the authenticity
   flag is on-chain and stands without market data; say exactly that.
 
-## 1:48–2:16 — Case 4: live trending sample
-- Click **Thin-liquidity trending · live sample**.
-- Say: "This sample is picked live from CoinGecko trending pools by rule,
-  not hand-picked. Thin liquidity, a young pool, volume many times the
-  reserve — FLAGGED, each figure sourced. Paste any mint and the agent
-  runs the same autonomous check."
-- Fallback: narrate whatever the live evidence shows, including a CAUTION;
-  if trending is rate-limited, the app says so and offers retry — show it,
-  that's the abstention behavior working.
+## 1:48–2:08 — Agent Patrol + New Pool Guard
+- Click **Agent Patrol** in the nav. Point at the filed verdicts and the
+  next-patrol countdown; tap one FLAGGED entry briefly, then back.
+- Say: "The agent also patrols on its own — it scans CoinGecko trending
+  pools and files verdicts with headline evidence, no human picking
+  tokens. New Pool Guard watches pools under a day old and flags the
+  thin, the young and the overvalued before you ever paste a mint."
+- Fallback: narrate whatever the live feed shows; a partial-scan note, if
+  present, is the abstention behavior working — say so.
 
-## 2:16–2:42 — Expiry + re-check diff
-- Scroll to **Your saved receipts**, click **Re-check & diff** on the
-  trending token (pre-run it once before recording so a prior receipt
-  exists; wait >60s so the re-check pulls fresh data).
+## 2:08–2:32 — Wallet Audit
+- Click **Wallet Audit**, run the demo wallet (or a busy public wallet
+  pre-verified before recording). Point at the summary receipt: holdings,
+  priced vs receipted vs unchecked value, verdict counts, stated caps.
+- Say: "Paste any wallet — read-only, no keys, no signatures. Holdings
+  are valued with CoinGecko prices and the top ten get full receipts.
+  Caps are printed on the result; unchecked value is never hidden."
+- Fallback: the demo wallet may hold nothing — that honest empty audit is
+  itself the point; or pre-verify a busy public wallet and use it.
+
+## 2:32–2:48 — Expiry + re-check diff
+- Open **Saved**, click **Re-check & diff** on a pre-run receipt
+  (pre-run it once before recording so a prior receipt exists; wait >60s
+  so the re-check pulls fresh data).
 - Say: "Receipts expire in six hours because evidence goes stale.
   Re-checking diffs verdict, statuses and material moves — what changed is
   a first-class output. The agent monitors and re-checks on its own; it
   never trades, and it never guesses."
 
-## 2:42–2:55 — Close
+## 2:48–2:58 — Close
 - Screen: hero + footer attribution.
 - Say: "LongTail Receipts — proof-or-abstain due diligence for Solana's
   long tail, powered by CoinGecko onchain data and Solana RPC. Data

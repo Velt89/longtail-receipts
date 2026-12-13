@@ -15,7 +15,10 @@ verdict — CLEAR / CAUTION / FLAGGED / UNPROVEN — as a receipt where every
 figure carries its source and timestamp. When evidence is missing, the
 agent abstains instead of guessing. It verifies tokenized-stock authenticity
 against issuer mints verified on-chain (and flags lookalikes), and receipts
-expire in 6 hours with re-check diffs showing what changed.
+expire in 6 hours with re-check diffs showing what changed. Five views:
+Check, Wallet Audit (paste a wallet, receipts per holding, caps stated),
+Agent Patrol (autonomous trending-pool verdict feed), New Pool Guard
+(<24h pools with quick flags), and Saved receipts.
 
 ## Track fit — AI Agents
 Not a dashboard and not a game: an agent that does real work autonomously.
@@ -35,7 +38,9 @@ CoinGecko onchain data is the market-evidence core of every verdict:
   creation time (age), 24h buys/sells flow, price change.
 - `GET /networks/solana/trending_pools` — live demo-case selection by
   documented rule (freshest pool; thinnest reserve among >$100k-volume
-  pools), never hand-picked numbers.
+  pools), never hand-picked numbers; also the Agent Patrol scan.
+- `GET /networks/solana/tokens/multi/{mints}` — Wallet Audit valuation.
+- `GET /networks/solana/new_pools` — New Pool Guard feed.
 Default mode calls these on the GeckoTerminal public API — CoinGecko's
 onchain API surface, keyless. With `COINGECKO_API_KEY` set (Analyst access
 claimed for this hackathon), the identical endpoints are called on CoinGecko
@@ -50,6 +55,7 @@ Solana mainnet RPC is the authority-evidence core:
 - `getAccountInfo` (jsonParsed) — mint/freeze authority, supply, decimals,
   SPL vs Token-2022 program, Token-2022 extensions (permanent delegate,
   transfer hook, pausable state, default-frozen accounts, token metadata).
+- `getTokenAccountsByOwner` — Wallet Audit holdings (SPL + Token-2022).
 - `getTokenLargestAccounts` — top-10 holder concentration, live on the
   deployment via a Helius RPC endpoint (`SOLANA_RPC_URL` env), so evidence
   coverage reaches 100% (e.g. $WIF CLEAR; JUP CAUTION at ~65% top-10
@@ -65,7 +71,7 @@ throughout: no wallet, no signing, no trading.
 ## Built during the hackathon
 New product built 13–15 December 2026 for Long Tail. Zero-dependency Node
 app; judges can run it from the README in under 2 minutes (`node server.js`,
-no install) or use the live demo. 25 unit tests cover the verdict engine,
+no install) or use the live demo. 31 unit tests cover the verdict engine, wallet/patrol/new-pool shaping,
 authenticity logic and edge cases (malformed mint, non-mint address,
 no-market mint, impersonation without market data, default-frozen
 Token-2022). Screenshots in the repo were captured live against mainnet.
