@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LongTail Receipts — proof-or-abstain token due diligence</title>
+<meta name="description" content="Paste a Solana mint. Get a typed verdict — CLEAR, CAUTION, FLAGGED or UNPROVEN — with every figure sourced. When evidence is missing, the agent abstains instead of guessing.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%BE%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">🧾</div>
+    <div>
+      <h1>LongTail Receipts</h1>
+      <p class="tag">Proof-or-abstain due diligence for Solana's long tail</p>
+    </div>
+  </div>
+  <div class="top-meta">
+    <span class="pill">AI Agents track · Long Tail hackathon</span>
+    <span class="pill ghost">Data provided by CoinGecko / GeckoTerminal</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h2>Every verdict ships with its receipt.<br><span class="dim">Missing evidence? The agent abstains — it never guesses.</span></h2>
+    <form id="check-form" autocomplete="off">
+      <input id="mint-input" type="text" spellcheck="false"
+             placeholder="Paste a Solana mint address… e.g. JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+             aria-label="Solana mint address">
+      <button id="check-btn" type="submit">Run check</button>
+    </form>
+    <div class="cases" role="group" aria-label="Demo cases">
+      <span class="cases-label">Live demo cases:</span>
+      <button class="case" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP · blue-chip</button>
+      <button class="case" data-mint="XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB">TSLAx · authentic xStock</button>
+      <button class="case" data-mint="HZ2fyTPPZYvxz4GaTrdc533DTWEkGaQaBirJg1Z6x9za">SPYx lookalike · impersonation check</button>
+      <button class="case" id="case-fresh">Fresh trending pool · live sample</button>
+      <button class="case" id="case-thin">Thin-liquidity trending · live sample</button>
+    </div>
+    <p id="status-line" class="status-line" aria-live="polite"></p>
+    <button id="retry-btn" class="retry-btn" hidden>↻ Retry last check</button>
+  </section>
+
+  <section id="result" class="result" hidden></section>
+
+  <section class="how">
+    <div class="how-card">
+      <h3>How the agent decides</h3>
+      <p>Deterministic rules over live evidence — mint/freeze authorities and Token-2022 controls from Solana RPC; liquidity, pool age, flow and valuation ratios from CoinGecko onchain data. No LLM invents a number: the memo is assembled only from sourced evidence items.</p>
+    </div>
+    <div class="how-card">
+      <h3>Four verdicts, one abstention</h3>
+      <p><b class="v-clear">CLEAR</b> all critical evidence verified · <b class="v-caution">CAUTION</b> warnings or unverified criticals · <b class="v-flagged">FLAGGED</b> flag-level findings · <b class="v-unproven">UNPROVEN</b> the agent abstains rather than guessing.</p>
+    </div>
+    <div class="how-card">
+      <h3>Receipts expire</h3>
+      <p>Every receipt is timestamped and expires in 6 hours. Saved receipts live in your browser; re-checking diffs liquidity, authorities, concentration and flow against the previous receipt — “what changed” is the product.</p>
+    </div>
+  </section>
+
+  <section id="saved" class="saved" hidden>
+    <h3>Your saved receipts</h3>
+    <div id="saved-list"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Built 13–15 Dec 2026 for the CoinGecko × Superteam Long Tail hackathon (AI Agents track) as a new Solana/CoinGecko product.</p>
+  <p>Data provided by <a href="https://www.coingecko.com" rel="noopener">CoinGecko</a> / <a href="https://www.geckoterminal.com" rel="noopener">GeckoTerminal</a> · Solana mainnet RPC. Not financial advice — a receipt, not a recommendation.</p>
+</footer>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>
