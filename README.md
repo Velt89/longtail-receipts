@@ -18,7 +18,7 @@ The $WIF demo case (CLEAR at 100% evidence coverage when holder data is live) ru
 Tests (pure verdict engine + authenticity logic):
 
 ```bash
-npm test                # 31 tests, node:test, zero deps
+npm test                # 35 tests, node:test, zero deps
 ```
 
 Deploy: the repo is Vercel-ready as-is (`public/` static + `api/` serverless functions, no build step). Import the repo in Vercel and deploy; optionally set the env vars below.

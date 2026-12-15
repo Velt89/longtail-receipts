@@ -18,11 +18,19 @@ const baseFacts = (over = {}) => ({
   ...over,
 });
 
-test('blue-chip facts verdict CLEAR with holder abstention disclosed', () => {
+test('holder abstention caps verdict at CAUTION, never CLEAR', () => {
   const r = evaluate(baseFacts());
-  assert.equal(r.verdict, 'CLEAR');
+  assert.equal(r.verdict, 'CAUTION');
   assert.equal(r.counts.unknown, 1); // holder concentration abstained
   assert.match(r.memo, /Abstained on 1 item/);
+});
+
+test('all-ok evidence with holder concentration verified verdicts CLEAR', () => {
+  const r = evaluate(baseFacts({
+    holders: { ok: true, top10SharePct: 45.1, source: 'rpc' },
+  }));
+  assert.equal(r.verdict, 'CLEAR');
+  assert.equal(r.coverage, 1);
 });
 
 test('live mint + freeze authority caps at CAUTION', () => {

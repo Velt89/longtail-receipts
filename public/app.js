@@ -270,21 +270,29 @@ $('#case-thin').onclick = () => trendingCase('thin');
 const VIEWS = ['check', 'wallet', 'patrol', 'newpools', 'saved'];
 let currentView = 'check';
 const loadedViews = new Set();
-function showView(name) {
+function showView(name, { push = true } = {}) {
   if (!VIEWS.includes(name)) name = 'check';
+  const changed = name !== currentView;
   currentView = name;
   VIEWS.forEach(v => { document.querySelector('#view-' + v).hidden = v !== name; });
   document.querySelectorAll('.viewnav button').forEach(b =>
     b.classList.toggle('active', b.dataset.view === name));
   const url = new URL(location.href);
   if (name === 'check') url.searchParams.delete('view'); else url.searchParams.set('view', name);
-  history.replaceState(null, '', url);
+  // User navigation pushes history so back/forward switch views; initial
+  // load and popstate restores replace instead of stacking duplicates.
+  if (push && changed) history.pushState({ view: name }, '', url);
+  else history.replaceState({ view: name }, '', url);
   if (name === 'patrol' && !loadedViews.has('patrol')) { loadedViews.add('patrol'); loadPatrol(); }
   if (name === 'newpools' && !loadedViews.has('newpools')) { loadedViews.add('newpools'); loadNewPools(); }
   if (name === 'saved') renderSaved();
 }
 document.querySelectorAll('.viewnav button').forEach(b =>
   b.onclick = () => showView(b.dataset.view));
+window.addEventListener('popstate', () => {
+  const view = new URLSearchParams(location.search).get('view');
+  showView(view && VIEWS.includes(view) ? view : 'check', { push: false });
+});
 
 const usd = (v) => v == null ? '—' : '$' + v.toLocaleString('en-US', { maximumFractionDigits: v < 1 ? 4 : 2 });
 const stampMini = (v) => `<span class="stamp-mini v-${v}">${v}</span>`;
@@ -440,11 +448,11 @@ const params = new URLSearchParams(location.search);
 const deepMint = params.get('mint');
 const deepView = params.get('view');
 if (deepMint) {
-  showView('check');
+  showView('check', { push: false });
   runCheck(deepMint, { scroll: false });
 } else if (deepView && VIEWS.includes(deepView) && deepView !== 'check') {
-  showView(deepView);
+  showView(deepView, { push: false });
 } else {
-  showView('check');
+  showView('check', { push: false });
   runCheck('EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', { scroll: false });
 }
